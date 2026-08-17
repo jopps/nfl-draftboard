@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# macOS / Google Drive
+.DS_Store
+.tmp.drivedownload/
+.tmp.driveupload/
+
+# lokale Overrides
+*.local
+.env
+.env.*
+!.env.example
