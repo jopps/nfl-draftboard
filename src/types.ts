@@ -45,7 +45,12 @@ export interface Tier {
   id: string
   label: string
   color: string
-  playerIds: string[] // ParsedPlayer.key, Reihenfolge = Reihenfolge im Tier
+  /**
+   * Je Position eine Spalte. Der Index ist die Zeile im Tier, `null` ein bewusst
+   * freigelassener Platz — so lässt sich ein Spieler auf Zeile 3 setzen, auch wenn
+   * darüber noch niemand liegt.
+   */
+  columns: Record<Position, (string | null)[]>
 }
 
 export interface PlayerMeta {

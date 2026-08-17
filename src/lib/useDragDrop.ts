@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export interface DropTarget {
   /** null = Pool */
   tierId: string | null
-  /** vor diesem Spieler einfügen; null = ans Ende */
-  beforeKey: string | null
+  /** Zeile im Tier; null = unten anhängen */
+  row: number | null
 }
 
 export interface DragApi {
@@ -23,7 +23,7 @@ const SPEED = 14
  * funktioniert identisch mit Maus, Trackpad und Touch und erlaubt
  * Auto-Scroll während des Ziehens.
  */
-export function useDragDrop(onDrop: (key: string, tierId: string | null, beforeKey: string | null) => void): DragApi {
+export function useDragDrop(onDrop: (key: string, tierId: string | null, row: number | null) => void): DragApi {
   const [dragKey, setDragKey] = useState<string | null>(null)
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
   const [target, setTarget] = useState<DropTarget | null>(null)
@@ -45,23 +45,16 @@ export function useDragDrop(onDrop: (key: string, tierId: string | null, beforeK
 
     const zone = el.closest('[data-drop]') as HTMLElement | null
     if (!zone) return null
-    if (zone.dataset.drop === 'pool') return { tierId: null, beforeKey: null }
+    if (zone.dataset.drop === 'pool') return { tierId: null, row: null }
 
     const tierId = zone.dataset.tierId ?? null
     if (!tierId) return null
 
-    const card = el.closest('[data-card-key]') as HTMLElement | null
-    if (!card || !card.parentElement) return { tierId, beforeKey: null }
-
-    const list = card.parentElement
-    const cards = [...list.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !!c.dataset.cardKey)
-    const i = cards.indexOf(card)
-    if (i < 0) return { tierId, beforeKey: null }
-
-    const r = card.getBoundingClientRect()
-    const after = y > r.top + r.height / 2
-    const at = after ? i + 1 : i
-    return { tierId, beforeKey: cards[at]?.dataset.cardKey ?? null }
+    // Die Zeile zählt, nicht die Spalte: der Spieler landet immer in der Spalte
+    // seiner eigenen Position — egal über welcher Spalte er losgelassen wird.
+    const slot = el.closest('[data-row]') as HTMLElement | null
+    const row = slot ? Number(slot.dataset.row) : NaN
+    return { tierId, row: Number.isFinite(row) ? row : null }
   }, [])
 
   const autoScroll = useCallback((y: number) => {
@@ -116,7 +109,7 @@ export function useDragDrop(onDrop: (key: string, tierId: string | null, beforeK
       stopScroll()
       if (!s?.active) return
       const t = latest.current.target
-      if (t) onDrop(s.key, t.tierId, t.beforeKey)
+      if (t) onDrop(s.key, t.tierId, t.row)
       latest.current.target = null
       setDragKey(null)
       setPointer(null)

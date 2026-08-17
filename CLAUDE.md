@@ -27,6 +27,7 @@ Es gibt keine Testsuite. Änderungen werden im Browser gegen die echten Daten ge
 | `src/lib/draft.ts` | Snake-Reihenfolge, Pick-Nummern, Draft-Status |
 | `src/lib/draftGrade.ts` | Auswertung der Teams anhand der Board-Rangfolge |
 | `src/lib/useDragDrop.ts` | Drag & Drop über Pointer-Events (nicht HTML5-DnD) |
+| `src/lib/tiers.ts` | Tier-Spalten: Zeilen, Lücken, Platzieren, Migration |
 | `src/lib/db.ts` | IndexedDB-Wrapper, ein Objekt unter dem Schlüssel `app` |
 
 ## Dinge, die man leicht kaputt macht
@@ -34,8 +35,13 @@ Es gibt keine Testsuite. Änderungen werden im Browser gegen die echten Daten ge
 - **Spielerschlüssel** (`playerKey` in `parse.ts`) ist `normalisierterName|Position`. Daran
   hängen Tier-Zuordnung, Favoriten, Handcuff-Labels und Draft-Picks. Ändert sich die
   Normalisierung, verlieren bestehende Boards ihre Zuordnungen.
-- **Ränge** (`RB1`, `WR2`) folgen der Board-Reihenfolge — Tier für Tier, darin die gezogene
-  Reihenfolge — und *nicht* der Projektion. Siehe `buildBoard` in `board.ts`.
+- **Tier-Spalten** (`Tier.columns`) halten je Position ein Array, in dem `null` einen bewusst
+  freigelassenen Platz bedeutet. Der Index ist die Zeile. Lücken dürfen beim Entfernen *nicht*
+  zusammenrutschen, sonst verliert der Nutzer seine Zeilenausrichtung. Nur nachlaufende
+  `null` werden getrimmt.
+- **Ränge** (`RB1`, `WR2`) folgen der Board-Reihenfolge — Tier für Tier, darin zeilenweise
+  von oben (`tierKeys`) — und *nicht* der Projektion. Lücken zählen nicht mit. Siehe
+  `buildBoard` in `board.ts`.
 - **Drag & Drop** läuft über Pointer-Events. Mit der Maus zieht die ganze Karte, mit dem
   Finger nur das Positionsbadge (`[data-drag-handle]`). Bekommt die Karte wieder
   `touch-action: none`, lässt sich das Board auf dem Handy nicht mehr scrollen.

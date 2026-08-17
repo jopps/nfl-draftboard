@@ -1,6 +1,7 @@
 import type { AppState, BoardPlayer, ParsedPlayer, Position, Scoring, Source, Tier } from '../types'
 import { draftedMap } from './draft'
 import { sourcePlayers } from './parse'
+import { emptyColumns, tierKeys } from './tiers'
 
 function score(p: ParsedPlayer, scoring: Scoring): number | null {
   const v = scoring === 'ppr' ? p.ppr : scoring === 'half' ? p.half : p.std
@@ -35,7 +36,7 @@ export function buildBoard(state: AppState): BoardPlayer[] {
   }
 
   const tierOf = new Map<string, string>()
-  for (const tier of state.tiers) for (const id of tier.playerIds) tierOf.set(id, tier.id)
+  for (const tier of state.tiers) for (const id of tierKeys(tier)) tierOf.set(id, tier.id)
 
   const drafted = draftedMap(state.drafts.find((d) => d.id === state.activeDraftId) ?? null)
 
@@ -51,12 +52,12 @@ export function buildBoard(state: AppState): BoardPlayer[] {
     drafted: drafted.get(e.base.key) ?? null,
   }))
 
-  // Rangfolge ist das eigene Board: Tier für Tier, darin die gezogene Reihenfolge.
+  // Rangfolge ist das eigene Board: Tier für Tier, darin zeilenweise von oben.
   // Wer noch in keinem Tier liegt, hängt danach — nach Punkten sortiert.
   const boardOrder = new Map<string, number>()
   let n = 0
   for (const tier of state.tiers) {
-    for (const key of tier.playerIds) if (!boardOrder.has(key)) boardOrder.set(key, n++)
+    for (const key of tierKeys(tier)) if (!boardOrder.has(key)) boardOrder.set(key, n++)
   }
 
   players.sort((a, b) => {
@@ -103,7 +104,7 @@ export function newTier(index: number, colors: string[]): Tier {
     id: `tier_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     label: `Tier ${index + 1}`,
     color: colors[index % colors.length],
-    playerIds: [],
+    columns: emptyColumns(),
   }
 }
 

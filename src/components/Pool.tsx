@@ -9,7 +9,7 @@ interface Props {
   drag: DragApi
   onToggleFavorite: (key: string) => void
   onToggleHandcuff: (key: string) => void
-  onAssign: (key: string, tierId: string | null, beforeKey?: string | null) => void
+  onAssign: (key: string, tierId: string | null, row?: number | null) => void
   onClose: () => void
 }
 

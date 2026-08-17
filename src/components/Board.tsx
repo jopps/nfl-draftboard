@@ -2,12 +2,13 @@ import { useState } from 'react'
 import type { BoardPlayer, Position, Tier } from '../types'
 import { POSITIONS, TIER_COLORS } from '../types'
 import type { DragApi } from '../lib/useDragDrop'
+import { posOfKey, tierKeys, tierRows } from '../lib/tiers'
 import { PlayerCard } from './PlayerCard'
 
 export interface BoardHandlers {
   onToggleFavorite: (key: string) => void
   onToggleHandcuff: (key: string) => void
-  onAssign: (key: string, tierId: string | null, beforeKey?: string | null) => void
+  onAssign: (key: string, tierId: string | null, row?: number | null) => void
   onUpdateTier: (id: string, patch: Partial<Tier>) => void
   onDeleteTier: (id: string) => void
   onMoveTier: (id: string, dir: -1 | 1) => void
@@ -64,31 +65,23 @@ interface TierBlockProps extends BoardProps {
 function TierBlock(p: TierBlockProps) {
   const [colorOpen, setColorOpen] = useState(false)
 
-  const all = p.tier.playerIds.map((k) => p.playersByKey.get(k)).filter((x): x is BoardPlayer => !!x)
-  const shown = all.filter((x) => p.visibleKeys.has(x.key))
-  const hidden = all.length - shown.length
+  const all = tierKeys(p.tier)
+  const hidden = all.filter((k) => !p.visibleKeys.has(k)).length
 
   const counts: Record<string, number> = {}
-  for (const pl of all) counts[pl.pos] = (counts[pl.pos] ?? 0) + 1
+  for (const k of all) {
+    const pos = posOfKey(k)
+    if (pos) counts[pos] = (counts[pos] ?? 0) + 1
+  }
 
   const isTarget = p.drag.target?.tierId === p.tier.id
-  // Ans-Ende-Marke nur in der Spalte der Position, die gerade gezogen wird
-  const draggedPos = p.drag.dragKey ? p.playersByKey.get(p.drag.dragKey)?.pos : undefined
-  const appendIn = isTarget && p.drag.target?.beforeKey === null ? draggedPos : undefined
+  const dragging = p.drag.dragKey !== null
+  const draggedPos = p.drag.dragKey ? posOfKey(p.drag.dragKey) : null
 
-  const card = (pl: BoardPlayer) => (
-    <PlayerCard
-      key={pl.key}
-      player={pl}
-      tiers={p.tiers}
-      onToggleFavorite={p.onToggleFavorite}
-      onToggleHandcuff={p.onToggleHandcuff}
-      onAssign={p.onAssign}
-      onDragStart={p.drag.start}
-      dragging={p.drag.dragKey === pl.key}
-      insertBefore={isTarget && p.drag.target?.beforeKey === pl.key}
-    />
-  )
+  // Beim Ziehen ein paar freie Zeilen mehr anbieten — sonst käme man in einem
+  // leeren Tier nie auf Zeile 3, ohne die Zeilen darüber zu belegen
+  const filledRows = tierRows(p.tier)
+  const rows = dragging ? Math.max(filledRows + 3, 4) : filledRows
 
   return (
     <section className="tier" style={{ '--tier-color': p.tier.color } as React.CSSProperties}>
@@ -139,25 +132,51 @@ function TierBlock(p: TierBlockProps) {
       </header>
 
       <div
-        className={`tier-body${isTarget ? ' is-over' : ''}${shown.length === 0 ? ' is-empty' : ''}`}
+        className={`tier-body${isTarget ? ' is-over' : ''}${dragging ? ' is-dragging' : ''}`}
         data-drop="tier"
         data-tier-id={p.tier.id}
       >
-        {shown.length === 0 ? (
-          <span className="drop-hint">{isTarget ? 'Hier ablegen' : 'Spieler hierher ziehen'}</span>
+        {rows === 0 ? (
+          <span className="drop-hint">Spieler hierher ziehen</span>
         ) : (
           <div className="pos-columns" style={{ '--pos-cols': p.columns.length } as React.CSSProperties}>
             {p.columns.map((pos) => {
-              const list = shown.filter((pl) => pl.pos === pos)
+              const col = p.tier.columns[pos]
+              const filled = col.filter(Boolean).length
               return (
                 <div key={pos} className={`pos-column pos-${pos}`}>
                   <div className="pos-column-head">
                     {pos}
-                    {list.length > 1 && <span className="muted"> {list.length}</span>}
+                    {filled > 1 && <span className="muted"> {filled}</span>}
                   </div>
                   <div className="pos-column-cards">
-                    {list.map(card)}
-                    {appendIn === pos && <div className="insert-marker" />}
+                    {Array.from({ length: rows }, (_, row) => {
+                      const key = col[row] ?? null
+                      const player = key ? p.playersByKey.get(key) : undefined
+                      const show = player && p.visibleKeys.has(player.key)
+                      const targeted = isTarget && p.drag.target?.row === row && draggedPos === pos
+                      return (
+                        <div
+                          key={row}
+                          className={`slot${key ? ' is-filled' : ''}${targeted ? ' is-target' : ''}`}
+                          data-row={row}
+                        >
+                          {show ? (
+                            <PlayerCard
+                              player={player}
+                              tiers={p.tiers}
+                              onToggleFavorite={p.onToggleFavorite}
+                              onToggleHandcuff={p.onToggleHandcuff}
+                              onAssign={p.onAssign}
+                              onDragStart={p.drag.start}
+                              dragging={p.drag.dragKey === player.key}
+                            />
+                          ) : (
+                            <span className="slot-empty">{targeted ? 'hier' : ''}</span>
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               )

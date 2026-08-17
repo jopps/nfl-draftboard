@@ -5,7 +5,7 @@ interface Props {
   tiers: Tier[]
   onToggleFavorite: (key: string) => void
   onToggleHandcuff: (key: string) => void
-  onAssign: (key: string, tierId: string | null, beforeKey?: string | null) => void
+  onAssign: (key: string, tierId: string | null, row?: number | null) => void
   onDragStart: (key: string, e: React.PointerEvent) => void
   dragging: boolean
   /** Einfügemarke: vor dieser Karte würde der gezogene Spieler landen */

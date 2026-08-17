@@ -6,6 +6,7 @@ import { DraftView } from './components/DraftView'
 import { applyFilters, buildBoard, newTier, type Filters } from './lib/board'
 import { loadState, saveState } from './lib/db'
 import { createDraft, setPick } from './lib/draft'
+import { migrateTier, placeInTier, removeFromTiers, tierCount } from './lib/tiers'
 import { parseFile } from './lib/parse'
 import { useDragDrop } from './lib/useDragDrop'
 import type { AppState, Position, Scoring, Tier } from './types'
@@ -43,7 +44,13 @@ export default function App() {
       // ältere Stände kennen die Draft-Felder noch nicht
       setState(
         loaded
-          ? { ...EMPTY_STATE, ...loaded, settings: { ...EMPTY_STATE.settings, ...loaded.settings } }
+          ? {
+              ...EMPTY_STATE,
+              ...loaded,
+              settings: { ...EMPTY_STATE.settings, ...loaded.settings },
+              // ältere Stände hielten pro Tier eine flache Spielerliste
+              tiers: (loaded.tiers ?? []).map(migrateTier),
+            }
           : EMPTY_STATE,
       ),
     )
@@ -118,18 +125,12 @@ export default function App() {
   )
 
   const assign = useCallback(
-    (key: string, tierId: string | null, beforeKey?: string | null) => {
+    (key: string, tierId: string | null, row?: number | null) => {
       patch((s) => {
-        const tiers = s.tiers.map((t) => ({ ...t, playerIds: t.playerIds.filter((id) => id !== key) }))
-        if (tierId !== null) {
-          const t = tiers.find((x) => x.id === tierId)
-          if (t) {
-            // beforeKey wird auf der bereits bereinigten Liste gesucht — kein Off-by-one
-            const i = beforeKey ? t.playerIds.indexOf(beforeKey) : -1
-            const at = i >= 0 ? i : t.playerIds.length
-            t.playerIds = [...t.playerIds.slice(0, at), key, ...t.playerIds.slice(at)]
-          }
-        }
+        // erst überall entfernen — der bisherige Platz bleibt als Lücke stehen
+        const tiers = removeFromTiers(s.tiers, key).map((t) =>
+          t.id === tierId ? placeInTier(t, key, row ?? null) : t,
+        )
         return { ...s, tiers }
       })
     },
@@ -203,7 +204,7 @@ export default function App() {
 
   if (!state) return <div className="loading">Lade …</div>
 
-  const assignedCount = state.tiers.reduce((n, t) => n + t.playerIds.length, 0)
+  const assignedCount = state.tiers.reduce((n, t) => n + tierCount(t), 0)
   const activeSources = state.sources.filter((s) => s.active).length
   const activeDraft = state.drafts.find((d) => d.id === state.activeDraftId) ?? null
   const draftedCount = players.reduce((n, p) => n + (p.drafted ? 1 : 0), 0)
@@ -337,8 +338,8 @@ export default function App() {
               onDeleteTier={(id) =>
                 patch((s) => {
                   const t = s.tiers.find((x) => x.id === id)
-                  if (t && t.playerIds.length > 0 && !confirm(`"${t.label}" löschen? ${t.playerIds.length} Spieler gehen zurück in den Pool.`))
-                    return s
+                  const n = t ? tierCount(t) : 0
+                  if (n > 0 && !confirm(`"${t!.label}" löschen? ${n} Spieler gehen zurück in den Pool.`)) return s
                   return { ...s, tiers: s.tiers.filter((x) => x.id !== id) }
                 })
               }

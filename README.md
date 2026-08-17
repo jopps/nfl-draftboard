@@ -24,6 +24,10 @@ npm run dev
 - **Positionsspalten**: Innerhalb eines Tiers stehen QB, RB, WR und TE in eigenen Spalten
   nebeneinander, pro Zeile also höchstens ein Spieler je Position. Der Positionsfilter
   bestimmt, welche Spalten gezeigt werden.
+- **Freie Plätze**: Jede Zeile ist ein eigener Platz. Du kannst einen Spieler gezielt auf
+  Zeile 3 setzen, auch wenn darüber noch niemand liegt — die Lücken bleiben stehen, damit
+  Zeilen über die Positionen hinweg auf einer Linie liegen. Beim Ziehen werden alle freien
+  Plätze sichtbar und ein paar Reservezeilen zusätzlich angeboten.
 - **Filter** nach QB / RB / WR / TE, Freitextsuche über Name und Team, sowie
   „nur Favoriten“ / „nur Handcuffs“. Tiers zeigen dann, wie viele Spieler ausgeblendet sind.
 - Tier-Zuordnungen, Favoriten und Labels hängen am Spieler, nicht an der Datei — ein
@@ -38,7 +42,21 @@ und lässt sich einklappen.
 
 Zum **Verschieben per Finger** greifst du die Karte am Positionsbadge links (`RB1`); der
 Rest der Karte bleibt zum Scrollen frei. Alternativ funktioniert überall das Auswahlfeld
-„Tier zuweisen“ auf der Karte. Mit der Maus lässt sich weiterhin die ganze Karte ziehen.
+„Tier zuweisen“ auf der Karte (hängt den Spieler unten an). Mit der Maus lässt sich
+weiterhin die ganze Karte ziehen.
+
+### Ablegen im Tier
+
+Beim Ziehen entscheidet die **Zeile**, nicht die Spalte — der Spieler landet immer in der
+Spalte seiner eigenen Position. Du darfst also über der WR-Spalte loslassen und ein RB geht
+trotzdem in die RB-Spalte, in genau diese Zeile.
+
+- Zeile frei → der Spieler landet exakt dort, die Lücken darüber bleiben.
+- Zeile belegt → der bisherige Spieler und alles darunter rutschen eine Zeile nach unten.
+- Spieler weggezogen → sein Platz bleibt als Lücke stehen, nichts rutscht nach.
+
+Die Positionsränge zählen nur echte Spieler: liegt der einzige RB eines Tiers auf Zeile 3,
+ist er trotzdem `RB1`.
 
 ### Positionsränge
 

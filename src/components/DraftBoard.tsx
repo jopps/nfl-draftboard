@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BoardPlayer, Draft, Tier } from '../types'
 import { POSITIONS } from '../types'
 import { cellOfPick, currentPickIndex, pickIndexAt, pickLabel } from '../lib/draft'
+import { tierKeys } from '../lib/tiers'
 
 /** "Ja'Marr Chase" -> "J. Chase" — wie auf dem Sleeper-Board */
 export function shortName(name: string): string {
@@ -160,7 +161,7 @@ function PickDialog({
       else rest.push(p)
     }
     const order = new Map<string, number>()
-    tiers.forEach((t) => t.playerIds.forEach((k, i) => order.set(k, i)))
+    tiers.forEach((t) => tierKeys(t).forEach((k, i) => order.set(k, i)))
     for (const b of buckets.values()) b.sort((a, c) => (order.get(a.key) ?? 0) - (order.get(c.key) ?? 0))
 
     const out = tiers.map((t) => ({ tier: t as Tier | null, players: buckets.get(t.id) ?? [] }))

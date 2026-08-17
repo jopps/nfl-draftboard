@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { BoardPlayer, Position, Tier } from '../types'
 import { POSITIONS } from '../types'
+import { emptyColumns, tierKeys } from '../lib/tiers'
 
 interface Props {
   tiers: Tier[]
@@ -39,11 +40,13 @@ export function DraftPlayers({ tiers, players, currentLabel, currentTeam, onPick
     }
     // Reihenfolge innerhalb eines Tiers bleibt die des Boards
     const order = new Map<string, number>()
-    tiers.forEach((t) => t.playerIds.forEach((k, i) => order.set(k, i)))
+    tiers.forEach((t) => tierKeys(t).forEach((k, i) => order.set(k, i)))
     for (const list of byTier.values()) list.sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0))
 
     const cols = tiers.map((t) => ({ tier: t, players: byTier.get(t.id) ?? [] }))
-    if (rest.length) cols.push({ tier: { id: '__rest', label: 'Ohne Tier', color: '#64748b', playerIds: [] }, players: rest })
+    if (rest.length) {
+      cols.push({ tier: { id: '__rest', label: 'Ohne Tier', color: '#64748b', columns: emptyColumns() }, players: rest })
+    }
     return cols.filter((c) => c.players.length > 0)
   }, [filtered, tiers])
 
